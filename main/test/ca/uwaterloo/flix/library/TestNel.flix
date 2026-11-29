@@ -711,6 +711,19 @@ mod TestNel {
     @Test
     def zipWithA04(): Unit \ Assert = assertEq(expected = Identity.Identity(Nel(2, 4 :: Nil)), Nel.zipWithA((x, y) -> Identity.Identity(x + y), Nel(1, 2 :: Nil), Nel(1, 2 :: Nil)))
 
+    @Test
+    def zipWithA05(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add an increasing counter - this allows us to see if we started from the left
+        def f(x, y) = {
+            let st = Ref.get(cell);
+            Ref.put(st + 1, cell);
+            Some(x + y + st)
+        };
+        let v = Nel.zipWithA(f, Nel(1, List#{2, 3, 4}), Nel(1, List#{2, 3, 4}));
+        assertEq(expected = Some(Nel(2, List#{5, 8, 11})), v)
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // toList                                                                  //
     /////////////////////////////////////////////////////////////////////////////

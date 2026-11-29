@@ -1229,6 +1229,7 @@ mod TestVector {
     def zipWithA01(): Unit \ Assert =
         let v = Vector.zipWithA((x, y) -> if (x + y > 5) None else Some(x + y), Vector#{}, Vector#{});
         assertEq(expected = Some(Vector#{}), v)
+
     @Test
     def zipWithA02(): Unit \ Assert =
         let v = Vector.zipWithA((x, y) -> if (x + y > 5) None else Some(x + y), Vector#{1}, Vector#{});
@@ -1258,6 +1259,19 @@ mod TestVector {
     def zipWithA07(): Unit \ Assert =
         let v = Vector.zipWithA((x, y) -> (x + y) :: (x * y) :: Nil, Vector#{1, 2}, Vector#{3, 4});
         assertEq(expected = List#{Vector#{4, 6}, Vector#{4, 8}, Vector#{3, 6}, Vector#{3, 8}}, v)
+
+    @Test
+    def zipWithA08(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add an increasing counter - this allows us to see if we started from the left
+        def f(x, y) = {
+            let st = Ref.get(cell);
+            Ref.put(st + 1, cell);
+            Some(x + y + st)
+        };
+        let v = Vector.zipWithA(f, Vector#{1, 2, 3, 4}, Vector#{1, 2, 3, 4});
+        assertEq(expected = Some(Vector#{2, 5, 8, 11}), v)
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // flatMap                                                                 //
@@ -2420,6 +2434,21 @@ mod TestVector {
         assertEq(expected = Vector#{4, 16, 7, 7}, a);
         assertEq(expected = Vector#{-3, -5, 1, 2, 1}, b)
 
+    @Test
+    def partition09(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, -1000);
+        // Store first value after sentinel - this allows us to see if we started from the left
+        def f(x) = {
+            let st = Ref.get(cell);
+            if (st == -1000) Ref.put(x, cell) else ();
+            x `Int32.modulo` 2 == 0
+        };
+        let (a, b) = Vector.partition(f, Vector#{1, 2, 3, 4, 5, 6});
+        assertEq(expected = Vector#{2, 4, 6}, a);
+        assertEq(expected = Vector#{1,3,5}, b);
+        assertEq(expected = 1, Ref.get(cell))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // span                                                                    //
     /////////////////////////////////////////////////////////////////////////////
@@ -3474,6 +3503,20 @@ mod TestVector {
         let v = Vector.filterMap(i -> if (i `Int32.remainder` 2 == 0) Some(i/2) else None, Vector#{0, 1, 2, 3, 4, 5, 10});
         assertEq(expected = Vector#{0, 1, 2, 5}, v)
 
+    @Test
+    def filterMap09(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add previous value to current value - this shows we are going left-to-right
+        def f(x) = {
+            let ans = x + Ref.get(cell);
+            Ref.put(x, cell);
+            if (ans > 0) Some(ans) else None
+        };
+        let v = Vector.filterMap(f, Vector#{0, 1, 2, 3, 4, 5, 10});
+        assertEq(expected = Vector#{1, 3, 5, 7, 9, 15}, v)
+    }
+    
+    
     /////////////////////////////////////////////////////////////////////////////
     // findMap                                                                 //
     /////////////////////////////////////////////////////////////////////////////

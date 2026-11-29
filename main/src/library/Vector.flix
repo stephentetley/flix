@@ -621,7 +621,8 @@ pub mod Vector {
             else {
                 let x = get(i, v1);
                 let y = get(i, v2);
-                loop(i + 1, ks -> k(consA(f(x, y), ks)))
+                let ans = f(x, y);
+                loop(i + 1, ks -> k(consA(ans, ks)))
             }
         };
         loop(0, identity) |> Functor.map(List.toVector)
@@ -1035,11 +1036,11 @@ pub mod Vector {
     ///
     pub def partition(f: a -> Bool \ ef, v: Vector[a]): (Vector[a], Vector[a]) \ ef =
         let step = {
-            x -> match (a1, a2) ->
-                if (f(x)) (x :: a1, a2) else (a1, x :: a2)
+            match (k1, k2) -> x -> 
+                if (f(x)) (ks -> k1(x :: ks), k2) else (k1, ks -> k2(x :: ks))
         };
-        let (xs, ys) = foldRight(step, (Nil, Nil), v);
-        (List.toVector(xs), List.toVector(ys))
+        let (fx, fy) = foldLeft(step, (identity, identity), v);
+        (List.toVector(fx(Nil)), List.toVector(fy(Nil)))
 
     ///
     /// Returns a pair of vectors `(v1, v2)`.
@@ -1307,14 +1308,15 @@ pub mod Vector {
     /// Collects the successful results of applying the partial function `f` to every element in `v`.
     ///
     pub def filterMap(f: a -> Option[b] \ ef, v: Vector[a]): Vector[b] \ ef =
-        foldRight(
-            (x, xs) -> match f(x) {
-                case None    => xs
-                case Some(b) => b :: xs
+        foldLeft(
+            (k, x) -> match f(x) {
+                case None    => k
+                case Some(b) => ks -> k(b :: ks)
             },
-            Nil,
+            identity,
             v
         )
+            |> k -> k(Nil)
             |> List.toVector
 
     ///

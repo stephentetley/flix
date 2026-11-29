@@ -698,10 +698,22 @@ pub mod Nec {
     ///
     pub def zipWithA(f: (a, b) -> f[c] \ ef, xs: Nec[a], ys: Nec[b]): f[Nec[c]] \ ef with Applicative[f] =
         def loop(v1, v2, k) = match (v1, v2) {
-            case (ViewLeft.SomeLeft(x, c1), ViewLeft.SomeLeft(y, c2)) => loop(viewLeft(c1), viewLeft(c2), ks -> k(cons <$> f(x, y) <*> ks))
-            case (ViewLeft.SomeLeft(x, _), ViewLeft.OneLeft(y))       => k(singleton <$> f(x, y))
-            case (ViewLeft.OneLeft(x), ViewLeft.SomeLeft(y, _))       => k(singleton <$> f(x, y))
-            case (ViewLeft.OneLeft(x), ViewLeft.OneLeft(y))           => k(singleton <$> f(x, y))
+            case (ViewLeft.SomeLeft(x, c1), ViewLeft.SomeLeft(y, c2)) => { 
+                let ans = f(x, y);
+                loop(viewLeft(c1), viewLeft(c2), ks -> k(cons <$> ans <*> ks))
+            }
+            case (ViewLeft.SomeLeft(x, _), ViewLeft.OneLeft(y))       => {
+                let ans = f(x, y);
+                k(singleton <$> ans)
+            }
+            case (ViewLeft.OneLeft(x), ViewLeft.SomeLeft(y, _))       => {
+                let ans = f(x, y);
+                k(singleton <$> ans)
+            }
+            case (ViewLeft.OneLeft(x), ViewLeft.OneLeft(y))           => {
+                let ans = f(x, y);
+                k(singleton <$> ans)
+            }
         };
         loop(viewLeft(xs), viewLeft(ys), x -> x)
 

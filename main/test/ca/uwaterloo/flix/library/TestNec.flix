@@ -992,6 +992,20 @@ mod TestNec {
     @Test
     def zipWithA04(): Unit \ Assert = assertEq(expected = Identity.Identity(necOf2(2, 4)), Nec.zipWithA((x, y) -> Identity.Identity(x + y), necOf2(1, 2), necOf2(1, 2)))
 
+    @Test
+    def zipWithA05(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add an increasing counter - this allows us to see if we started from the left
+        def f(x, y) = {
+            let st = Ref.get(cell);
+            Ref.put(st + 1, cell);
+            Some(x + y + st)
+        };
+        let v = Nec.zipWithA(f, necOf4(1, 2, 3, 4), necOf4(1, 2, 3, 4));
+        assertEq(expected = Some(necOf4(2, 5, 8, 11)), v)
+    }
+
+
     /////////////////////////////////////////////////////////////////////////////
     // mapAccumLeft                                                            //
     /////////////////////////////////////////////////////////////////////////////

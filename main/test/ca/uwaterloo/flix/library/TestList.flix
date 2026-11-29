@@ -1770,6 +1770,19 @@ mod TestList {
     def zipWithA06(): Unit \ Assert = assertEq(expected = Identity.Identity(1 :: 3 :: 4 :: 4 :: 5 :: 7 :: 8 :: 9 :: Nil), List.zipWithA((a, b) -> {if (b) a+1 else a} |> Identity.Identity, 1 :: 2 :: 3 :: 4 :: 5 :: 6 :: 7 :: 8 :: Nil,
                           false :: true :: true :: false :: false :: true :: true :: true :: Nil))
 
+    @Test
+    def zipWithA07(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add an increasing counter - this allows us to see if we started from the left
+        def f(x, y) = {
+            let st = Ref.get(cell);
+            Ref.put(st + 1, cell);
+            Some(x + y + st)
+        };
+        let v = List.zipWithA(f, List#{1, 2, 3, 4}, List#{1, 2, 3, 4});
+        assertEq(expected = Some(List#{2, 5, 8, 11}), v)
+    }
+
 
     /////////////////////////////////////////////////////////////////////////////
     // unzip                                                                   //
