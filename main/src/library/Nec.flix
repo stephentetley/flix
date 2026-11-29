@@ -402,7 +402,7 @@ pub mod Nec {
     pub def map(f: a -> b \ ef, c: Nec[a]): Nec[b] \ ef =
         def loop(c1: Nec[a], k: Nec[b] -> Nec[b] \ ef) = match viewLeft(c1) {
             case ViewLeft.OneLeft(x)      => { let a = f(x); k(NecOne(a)) }
-            case ViewLeft.SomeLeft(x, rs) => loop(rs, ks -> { let a = f(x); k(cons(a, ks)) })
+            case ViewLeft.SomeLeft(x, rs) => { let a = f(x); loop(rs, ks -> k(cons(a, ks))) }
         };
         loop(c, x -> x)
 
@@ -414,7 +414,7 @@ pub mod Nec {
     pub def mapWithIndex(f: (Int32, a) -> b \ ef, c: Nec[a]): Nec[b] \ ef =
         def loop(c1: Nec[a], i: Int32, k: Nec[b] -> Nec[b] \ ef) = match viewLeft(c1) {
             case ViewLeft.OneLeft(x)      => { let a = f(i, x); k(NecOne(a)) }
-            case ViewLeft.SomeLeft(x, rs) => loop(rs, i + 1, ks -> { let a = f(i, x); k(cons(a, ks)) })
+            case ViewLeft.SomeLeft(x, rs) => { let a = f(i, x); loop(rs, i + 1, ks -> k(cons(a, ks))) }
         };
         loop(c, 0, x -> x)
 
@@ -425,8 +425,14 @@ pub mod Nec {
     ///
     pub def ap(f: Nec[a -> b \ ef], c: Nec[a]): Nec[b] \ ef =
         def loop(f1: Nec[a -> b \ ef], k: Nec[b] -> Nec[b] \ ef) = match viewLeft(f1) {
-            case ViewLeft.OneLeft(f2)      => k(map(f2, c))
-            case ViewLeft.SomeLeft(f2, rs) => loop(rs, ks -> k(map(f2, c) `append` ks))
+            case ViewLeft.OneLeft(f2)      => { 
+                let ans = map(f2, c);
+                k(ans)
+            }
+            case ViewLeft.SomeLeft(f2, rs) => { 
+                let ans = map(f2, c); 
+                loop(rs, ks -> k(ans `append` ks))
+            }
         };
         loop(f, x -> x)
 
@@ -436,7 +442,7 @@ pub mod Nec {
     pub def flatMap(f: a -> Nec[b] \ ef, c: Nec[a]): Nec[b] \ ef =
         def loop(c1: Nec[a], k: Nec[b] -> Nec[b] \ ef) = match viewLeft(c1) {
             case ViewLeft.OneLeft(x)      => { let a = f(x); k(a) }
-            case ViewLeft.SomeLeft(x, rs) => loop(rs, ks -> { let a = f(x); k(append(a, ks)) })
+            case ViewLeft.SomeLeft(x, rs) => {let a = f(x); loop(rs, ks -> k(append(a, ks))) }
         };
         loop(c, x -> x)
 

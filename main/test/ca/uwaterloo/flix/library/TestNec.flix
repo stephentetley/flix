@@ -530,6 +530,17 @@ mod TestNec {
     @Test
     def map03(): Unit \ Assert = assertEq(expected = necOf3(2, 3, 4), Nec.map(x -> x + 1, necOf3(1, 2, 3)))
 
+    @Test
+    def map04(): Unit \ Assert =  region rc {
+        let cell = Ref.fresh(rc, 0);
+        def f(x) = {
+            let i = Ref.get(cell);
+            Ref.put(i + 1, cell);
+            x + i
+        };
+        assertEq(expected = necOf5(1, 3, 5, 7, 9), Nec.map(f, necOf5(1, 2, 3, 4, 5)))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // mapWithIndex                                                            //
     /////////////////////////////////////////////////////////////////////////////
@@ -542,6 +553,17 @@ mod TestNec {
 
     @Test
     def mapWithIndex03(): Unit \ Assert = assertEq(expected = necOf3(0, 1, 2), Nec.mapWithIndex((i, _) -> i, necOf3(21, 42, 84)))
+
+    @Test
+    def mapWithIndex04(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        def f(i, x) = {
+            let j = Ref.get(cell);
+            Ref.put(j + 1, cell);
+            x + i + j
+        };
+        assertEq(expected = necOf5(1, 4, 7, 10, 13), Nec.mapWithIndex(f, necOf5(1, 2, 3, 4, 5)))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // ap                                                                      //
@@ -583,6 +605,17 @@ mod TestNec {
 
     @Test
     def flatMap06(): Unit \ Assert = assertEq(expected = necOf6(1, 2, 3, 4, 5, 6), Nec.flatMap(x -> necOf2(x, (x+1)), necOf3(1, 3, 5)))
+
+    @Test
+    def flatMap07(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        def f(x) = {
+            let i = Ref.get(cell);
+            Ref.put(i + 1, cell);
+            necOf2(x, x + i)
+        };
+        assertEq(expected = necOf8(1, 1, 2, 3, 3, 5, 4, 7), Nec.flatMap(f, necOf4(1, 2, 3, 4)))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // reverse                                                                 //
