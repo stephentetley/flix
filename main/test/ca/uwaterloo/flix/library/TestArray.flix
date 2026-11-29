@@ -2827,6 +2827,21 @@ mod TestArray {
         assertTrue(Array.sameElements(b, Array#{-3, -5, 1, 2, 1} @ rc))
     }
 
+    @Test
+    def partition09(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, -1000);
+        // Store first value after sentinel - this allows us to see if we started from the left
+        def f(x) = {
+            let st = Ref.get(cell);
+            if (st == -1000) Ref.put(x, cell) else ();
+            x `Int32.modulo` 2 == 0
+        };
+        let (a, b) = Array.partition(rc, rc, f, Array#{1, 2, 3, 4, 5, 6} @ rc);
+        assertTrue(Array.sameElements(a, Array#{2, 4, 6} @ rc));
+        assertTrue(Array.sameElements(b, Array#{1,3,5} @ rc));
+        assertEq(expected = 1, Ref.get(cell))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // span                                                                    //
     /////////////////////////////////////////////////////////////////////////////
@@ -4073,6 +4088,19 @@ mod TestArray {
     def filterMap08(): Unit \ Assert = region rc {
         let a = Array.filterMap(rc, i -> if (i `Int32.remainder` 2 == 0) Some(i/2) else None, Array#{0,1,2,3,4,5,10} @ rc);
         assertTrue(Array.sameElements(a, Array#{0,1,2,5} @ rc))
+    }
+
+    @Test
+    def filterMap09(): Unit \ Assert = region rc {
+        let cell = Ref.fresh(rc, 0);
+        // Add previous value to current value - this shows we are going left-to-right
+        def f(x) = {
+            let ans = x + Ref.get(cell);
+            Ref.put(x, cell);
+            if (ans > 0) Some(ans) else None
+        };
+        let a = Array.filterMap(rc, f, Array#{0, 1, 2, 3, 4, 5, 10} @ rc);
+        assertTrue(Array.sameElements(a, Array#{1, 3, 5, 7, 9, 15} @ rc))
     }
 
     /////////////////////////////////////////////////////////////////////////////
