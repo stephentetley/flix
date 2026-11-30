@@ -584,6 +584,23 @@ mod TestNec {
     @Test
     def ap05(): Unit \ Assert = assertEq(expected = necOf8(1, 5, 9, 17, 0, 8, 16, 32), Nec.ap(necOf2((x -> x+1), (x -> x*2)), necOf4(0, 4, 8, 16)))
 
+    @Test
+    def ap06(): Unit \ Assert = region rc {
+        let cell1 = Ref.fresh(rc, 0);
+        let cell2 = Ref.fresh(rc, 0);
+        def f1(x) = {
+            let i = Ref.get(cell1);
+            Ref.put(i + 1, cell1);
+            x + i
+        };
+        def f2(x) = {
+            let i = Ref.get(cell2);
+            Ref.put(i + 1, cell2);
+            x * i
+        };
+        assertEq(expected = necOf8(1, 3, 5, 7, 0, 2, 6, 12), Nec.ap(necOf2(f1, f2), necOf4(1, 2, 3, 4)))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // flatMap                                                                 //
     /////////////////////////////////////////////////////////////////////////////

@@ -1499,4 +1499,51 @@ mod TestIterator {
             Iterator.flatten |> Iterator.toList)
     }
 
+
+    /////////////////////////////////////////////////////////////////////////////
+    // exists                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def exists01(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{});
+        assertFalse(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists02(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{5});
+        assertFalse(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists03(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{7});
+        assertTrue(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists04(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{1, 4, 8});
+        assertFalse(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists05(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{1, 4, 7});
+        assertTrue(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists06(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{1, 4, 7, 8});
+        assertTrue(Iterator.exists(x -> x == 7, iter))
+    }
+
+    @Test
+    def exists07(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{7, 8});
+        assertTrue(Iterator.exists(x -> x == 7, iter))
+    }
+
 }

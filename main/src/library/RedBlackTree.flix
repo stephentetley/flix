@@ -360,9 +360,9 @@ pub mod RedBlackTree {
     ///
     /// Returns `false` if `t` is the empty tree.
     ///
-    pub def exists(f: (k, v) -> Bool \ ef, t: RedBlackTree[k, v]): Bool \ ef = match t {
-        case Node(_, a, k, v, b) => if (f(k, v)) true else exists(f, a) or exists(f, b)
-        case _                   => false
+    pub def exists(f: (k, v) -> Bool \ ef, t: RedBlackTree[k, v]): Bool \ ef = region rc {
+        let iter = RedBlackTree.iterator(rc, t);
+        Iterator.exists(match (x,y) -> f(x, y), iter)
     }
 
     ///

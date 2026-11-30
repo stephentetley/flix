@@ -752,4 +752,19 @@ pub mod Iterator {
     pub def flatten(iter: Iterator[Iterator[a, ef1, r], ef2, r]): Iterator[a, Read[r] + Write[r] + ef1 + ef2, r] \ Write[r] =
         flatMap(identity, iter)
 
+    ///
+    /// Returns `true` if and only if at least one element in `iter` satisfies the predicate `f`.
+    ///
+    /// Returns `false` if `iter` an empty iterator.
+    ///
+    pub def exists(f: a -> Bool \ ef, iter: Iterator[a, ef1, r]): Bool \ ef + ef1 + r =
+        let Iterator(_, iterF) = iter;
+        def loop(acc) = match iterF() {
+            case Skip   => loop(acc)
+            case Ans(a) => if (f(a)) true else loop()
+            case Done   => false
+        };
+        loop()
+
+
 }
