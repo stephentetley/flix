@@ -1546,4 +1546,51 @@ mod TestIterator {
         assertTrue(Iterator.exists(x -> x == 7, iter))
     }
 
+    /////////////////////////////////////////////////////////////////////////////
+    // forAll                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def forAll01(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{});
+        assertTrue(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll02(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{5});
+        assertFalse(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll03(): Unit \ Assert = region rc {
+        let iter = List.iterator(rc, List#{7});
+        assertTrue(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll04(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{1, 4, 8});
+        assertFalse(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll05(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{7, 4, 1});
+        assertFalse(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll06(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{1, 4, 7, 8});
+        assertFalse(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+    @Test
+    def forAll07(): Unit \ Assert =region rc {
+        let iter = List.iterator(rc, List#{7, 8});
+        assertTrue(Iterator.forAll(x -> x >= 7, iter))
+    }
+
+
 }

@@ -759,10 +759,24 @@ pub mod Iterator {
     ///
     pub def exists(f: a -> Bool \ ef, iter: Iterator[a, ef1, r]): Bool \ ef + ef1 + r =
         let Iterator(_, iterF) = iter;
-        def loop(acc) = match iterF() {
-            case Skip   => loop(acc)
+        def loop() = match iterF() {
+            case Skip   => loop()
             case Ans(a) => if (f(a)) true else loop()
             case Done   => false
+        };
+        loop()
+
+    ///
+    /// Returns `true` if and only if all elements in `iter` satisfy the predicate `f`.
+    ///
+    /// Returns `true` if `iter` an empty iterator.
+    ///
+    pub def forAll(f: a -> Bool \ ef, iter: Iterator[a, ef1, r]): Bool \ ef + ef1 + r =
+        let Iterator(_, iterF) = iter;
+        def loop() = match iterF() {
+            case Skip   => loop()
+            case Ans(a) => if (f(a)) loop() else false
+            case Done   => true
         };
         loop()
 

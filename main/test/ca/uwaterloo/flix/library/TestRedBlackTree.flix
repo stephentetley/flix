@@ -420,6 +420,31 @@ mod TestRedBlackTree {
 
 
     /////////////////////////////////////////////////////////////////////////////
+    // exists                                                                  //
+    /////////////////////////////////////////////////////////////////////////////
+
+    @Test
+    def exists01(): Unit \ Assert =
+        let l = List.range(1, 2001);
+        let Map.Map(t) = List.zip(l, l) |> List.toMap;
+        assertTrue(RedBlackTree.exists((k, v) -> k == 1002 and v == 1002, t))
+
+
+    @Test
+    def exists02(): Unit \ Assert =
+        let l1 = List.range(1, 2001);
+        let l2 = List.range(-2000, 0);
+        let Map.Map(t) = List.zip(l1, l2) |> List.toMap;
+        assertTrue(RedBlackTree.exists((k, v) -> k == 1002 and v == -999, t))
+
+    @Test
+    def exists03(): Unit \ Assert =
+        let l = List.range(1, 2001);
+        let Map.Map(t) = List.zip(l, l) |> List.toMap;
+        assertFalse(RedBlackTree.exists((k, v) -> k < 0 or v > 3000, t))
+
+
+    /////////////////////////////////////////////////////////////////////////////
     // parExists                                                               //
     /////////////////////////////////////////////////////////////////////////////
 
