@@ -361,7 +361,7 @@ pub mod RedBlackTree {
     /// Returns `false` if `t` is the empty tree.
     ///
     pub def exists(f: (k, v) -> Bool \ ef, t: RedBlackTree[k, v]): Bool \ ef = region rc {
-        let iter = RedBlackTree.iterator(rc, t);
+        let iter = iterator(rc, t);
         Iterator.exists(match (x,y) -> f(x, y), iter)
     }
 
@@ -418,9 +418,9 @@ pub mod RedBlackTree {
     ///
     /// Returns `true` if `t` is the empty tree.
     ///
-    pub def forAll(f: (k, v) -> Bool \ ef, t: RedBlackTree[k, v]): Bool \ ef = match t {
-        case Node(_, a, k, v, b) => if (f(k, v)) forAll(f, a) and forAll(f, b) else false
-        case _                   => true
+    pub def forAll(f: (k, v) -> Bool \ ef, t: RedBlackTree[k, v]): Bool \ ef = region rc {
+        let iter = iterator(rc, t);
+        Iterator.forAll(match (x,y) -> f(x, y), iter)
     }
 
     ///

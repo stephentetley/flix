@@ -1317,6 +1317,18 @@ mod TestMap {
     def exists07(): Unit \ Assert =
         assertTrue(Map.exists((k, v) -> k == v, Map#{1 => 1, 2 => 2}))
 
+    @Test
+    def exists08(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(x, _) = {
+            StringBuilder.append("${x};", sb);
+            x == 7
+        };
+        let rbt = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
+        assertTrue(Map.exists(f, rbt));
+        assertEq(expected = "1;2;3;4;5;6;7;", StringBuilder.toString(sb))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // forAll                                                                  //
     /////////////////////////////////////////////////////////////////////////////
@@ -1348,6 +1360,18 @@ mod TestMap {
     @Test
     def forAll07(): Unit \ Assert =
         assertTrue(Map.forAll((k, v) -> k == v, Map#{1 => 1, 2 => 2}))
+
+    @Test
+    def forAll08(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(x, _) = {
+            StringBuilder.append("${x};", sb);
+            x >0
+        };
+        let rbt = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
+        assertTrue(Map.forAll(f, rbt));
+        assertEq(expected = "1;2;3;4;5;6;7;", StringBuilder.toString(sb))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // union                                                                   //
@@ -1485,6 +1509,19 @@ mod TestMap {
     def unionWith16(): Unit \ Assert =
         assertEq(expected = Map#{2 => -1, 11 => 14, 9 => 8, 15 => 1, 1 => 2, 44 => 33}, Map.unionWith((v1, v2) -> v1 - v2, Map#{2 => 7, 11 => 14, 9 => 8, 15 => 22}, Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33}))
 
+    @Test
+    def unionWith17(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(v1, v2) = {
+            StringBuilder.append("${v1};", sb);
+            v1 + v2
+        };
+        let m1 = Map#{2 => 2, 11 => 11, 9 => 9, 15 => 15};
+        let m2 = Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33};
+        assertEq(expected = Map#{2 => 10, 11 => 11, 9 => 9, 15 => 36, 1 => 2, 44 => 33}, Map.unionWith(f, m1, m2));
+        assertEq(expected = "2;15;", StringBuilder.toString(sb))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // unionWithKey                                                            //
     /////////////////////////////////////////////////////////////////////////////
@@ -1552,6 +1589,19 @@ mod TestMap {
     @Test
     def unionWithKey16(): Unit \ Assert =
         assertEq(expected = Map#{2 => 1, 11 => 14, 9 => 8, 15 => 16, 1 => 2, 44 => 33}, Map.unionWithKey((k, v1, v2) -> k + v1 - v2, Map#{2 => 7, 11 => 14, 9 => 8, 15 => 22}, Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33}))
+
+    @Test
+    def unionWithKey17(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(k, v1, v2) = {
+            StringBuilder.append("${k};", sb);
+            v1 + v2
+        };
+        let m1 = Map#{2 => 2, 11 => 11, 9 => 9, 15 => 15};
+        let m2 = Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33};
+        assertEq(expected = Map#{2 => 10, 11 => 11, 9 => 9, 15 => 36, 1 => 2, 44 => 33}, Map.unionWithKey(f, m1, m2));
+        assertEq(expected = "2;15;", StringBuilder.toString(sb))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // intersection                                                            //
@@ -1933,6 +1983,19 @@ mod TestMap {
     def differenceWith21(): Unit \ Assert =
         assertEq(expected = Map#{11 => 14, 9 => 8, 15 => 22}, Map.differenceWith((v1, v2) -> if (v1 > v2) Some(v1) else None, Map#{2 => 7, 11 => 14, 9 => 8, 15 => 22}, Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33}))
 
+    @Test
+    def differenceWith22(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(v1, v2) = {
+            StringBuilder.append("${v1};", sb);
+            if (v2 > v1) Some(v2) else None
+        };
+        let m1 = Map#{2 => 2, 11 => 11, 9 => 9, 15 => 15};
+        let m2 = Map#{15 => 64, 1 => 2, 2 => 12, 44 => 33};
+        assertEq(expected = Map#{2 => 12, 11 => 11, 9 => 9, 15 => 64}, Map.differenceWith(f, m1, m2));
+        assertEq(expected = "2;15;", StringBuilder.toString(sb))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // differenceWithKey                                                       //
     /////////////////////////////////////////////////////////////////////////////
@@ -2020,6 +2083,20 @@ mod TestMap {
     @Test
     def differenceWithKey21(): Unit \ Assert =
         assertEq(expected = Map#{11 => 14, 9 => 8, 15 => 37}, Map.differenceWithKey((k, v1, v2) -> if (v1 > v2) Some(v1 + k) else None, Map#{2 => 7, 11 => 14, 9 => 8, 15 => 22}, Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33}))
+
+    @Test
+    def differenceWithKey22(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(k, v1, v2) = {
+            // Log only sees matches
+            StringBuilder.append("${k};", sb);
+            if (v1 > v2) Some(v1 + k) else None
+        };
+        let m1 = Map#{2 => 7, 11 => 14, 9 => 8, 15 => 22};
+        let m2 = Map#{15 => 21, 1 => 2, 2 => 8, 44 => 33};
+        assertEq(expected = Map#{11 => 14, 9 => 8, 15 => 37}, Map.differenceWithKey(f, m1, m2));
+        assertEq(expected = "2;15;", StringBuilder.toString(sb))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // toSet                                                                   //
