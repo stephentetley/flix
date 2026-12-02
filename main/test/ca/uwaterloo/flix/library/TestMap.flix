@@ -1324,8 +1324,8 @@ mod TestMap {
             StringBuilder.append("${x};", sb);
             x == 7
         };
-        let rbt = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
-        assertTrue(Map.exists(f, rbt));
+        let m = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
+        assertTrue(Map.exists(f, m));
         assertEq(expected = "1;2;3;4;5;6;7;", StringBuilder.toString(sb))
     }
 
@@ -1364,12 +1364,12 @@ mod TestMap {
     @Test
     def forAll08(): Unit \ Assert = region rc {
         let sb = StringBuilder.empty(rc);
-        def f(x, _) = {
+        def f(x, y) = {
             StringBuilder.append("${x};", sb);
-            x >0
+            x > 0 and x == y
         };
-        let rbt = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
-        assertTrue(Map.forAll(f, rbt));
+        let m = List.foldLeft((t, x) -> Map.insert(x, x, t), Map.empty(), List#{2, 1, 3, 5, 4, 6, 7});
+        assertTrue(Map.forAll(f, m));
         assertEq(expected = "1;2;3;4;5;6;7;", StringBuilder.toString(sb))
     }
 
