@@ -956,6 +956,24 @@ mod TestMultiMap {
     def exists05(): Unit \ Assert =
         assertTrue(MultiMap.exists((k, v) -> v > k, singleton(1, 4) |> insert(2, 2) |> insert(1, 1) |> insert(3, 3)))
 
+    @Test
+    def exists06(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(k, v) = {
+            StringBuilder.append("${k};", sb);
+            v == 4
+        };
+        let mm = 
+            singleton(1, 1) 
+            |> insert(2, 2) 
+            |> insert(3, 3) 
+            |> insert(1, 2)
+            |> insert(2, 3)
+            |> insert(3, 4);
+        assertTrue(MultiMap.exists(f, mm));
+        assertEq(expected= "1;1;2;2;3;3;", StringBuilder.toString(sb))
+    }
+
     /////////////////////////////////////////////////////////////////////////////
     // forAll                                                                  //
     /////////////////////////////////////////////////////////////////////////////
@@ -983,6 +1001,24 @@ mod TestMultiMap {
     @Test
     def forAll06(): Unit \ Assert =
         assertTrue(MultiMap.forAll((k, v) -> v > k, singleton(1, 4) |> insert(2, 3) |> insert(1, 2)  |> insert(3, 4)))
+
+    @Test
+    def forAll07(): Unit \ Assert = region rc {
+        let sb = StringBuilder.empty(rc);
+        def f(k, v) = {
+            StringBuilder.append("${k};", sb);
+            v >= k
+        };
+        let mm = 
+            singleton(1, 1) 
+            |> insert(2, 2) 
+            |> insert(3, 3) 
+            |> insert(1, 2)
+            |> insert(2, 3)
+            |> insert(3, 4);
+        assertTrue(MultiMap.forAll(f, mm));
+        assertEq(expected= "1;1;2;2;3;3;", StringBuilder.toString(sb))
+    }
 
     /////////////////////////////////////////////////////////////////////////////
     // union                                                                   //
