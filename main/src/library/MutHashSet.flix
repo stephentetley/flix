@@ -20,21 +20,21 @@ pub mod MutHashSet {
     instance ForEach[MutHashSet[a, r]] {
         type Elm = a
         type Aef = Read[r]
-        pub def forEach(f: a -> Unit \ ef, s: MutHashSet[a, r]): Unit \ ef + Read[r] =
+        pub def forEach(f: a -> Unit \ ef, s: MutHashSet[a, r]): Unit \ { ef, Read[r] } =
             MutHashSet.forEach(f, s)
     }
 
     instance Iterable[MutHashSet[a, r1]] {
         type Elm = a
         type Aef = Read[r1]
-        pub def iterator(rc: Region[r2], s: MutHashSet[a, r1]): Iterator[a, Read[r1] + Read[r2] + Write[r2], r2] \ (Read[r1] + Write[r2]) =
+        pub def iterator(rc: Region[r2], s: MutHashSet[a, r1]): Iterator[a, { Read[r1], Read[r2], Write[r2] }, r2] \ { Read[r1], Write[r2] } =
             MutHashSet.iterator(rc, s)
     }
 
     instance Formattable[MutHashSet[t, r]] with Formattable[t] {
-        type Aef = Formattable.Aef[t] + Read[r]
+        type Aef = { Formattable.Aef[t], Read[r] }
 
-        pub def format(x: MutHashSet[t, r]): RichString \ (Formattable.Aef[t] + Read[r]) =
+        pub def format(x: MutHashSet[t, r]): RichString \ { Formattable.Aef[t], Read[r] } =
             use RichString.{fromString, joinWith};
             fromString("MutHashSet#{") + joinWith(Formattable.format, fromString(", "), MutHashSet.toList(x)) + fromString("}")
     }
@@ -56,7 +56,7 @@ pub mod MutHashSet {
     ///
     /// Returns a new set with the element `x`.
     ///
-    pub def singleton(rc: Region[r], x: t): MutHashSet[t, r] \ Read[r] + Write[r] with Eq[t], Hash[t] =
+    pub def singleton(rc: Region[r], x: t): MutHashSet[t, r] \ { Read[r], Write[r] } with Eq[t], Hash[t] =
         new MutHashSet @ rc {inner = MutHashMap.singleton(rc, x, ())}
 
     ///
@@ -86,11 +86,11 @@ pub mod MutHashSet {
     ///
     /// Returns an iterator over `s`.
     ///
-    pub def iterator(rc: Region[r2], s: MutHashSet[t, r1]): Iterator[t, Read[r1] + Read[r2] + Write[r2], r2] \ { Read[r1], Write[r2] } =
+    pub def iterator(rc: Region[r2], s: MutHashSet[t, r1]): Iterator[t, { Read[r1], Read[r2], Write[r2] }, r2] \ { Read[r1], Write[r2] } =
         MutHashMap.iteratorKeys(rc, s->inner)
 
     ///
-    /// Applies `f` to every element of the mutable hash set `s`.
+    /// Applies `f` to every element of the mutable hash set `s` in insertion order.
     ///
     pub def forEach(f: t -> Unit \ ef, s: MutHashSet[t, r]): Unit \ { ef, Read[r] } =
         MutHashMap.forEach((k, _) -> f(k), s->inner)
@@ -104,37 +104,44 @@ pub mod MutHashSet {
     ///
     /// Adds the element `x` to the mutable set `s`.
     ///
-    pub def add(x: t, s: MutHashSet[t, r]): Unit \ Read[r] + Write[r] with Eq[t], Hash[t] =
+    pub def add(x: t, s: MutHashSet[t, r]): Unit \ { Read[r], Write[r] } with Eq[t], Hash[t] =
         MutHashMap.put(x, (), s->inner)
 
     ///
-    /// Adds all elements in the collection `m` to the mutable set `s`.
+    /// Adds all elements in the collection `xs` to the mutable set `s`.
     ///
-    pub def addAll(m: m[t], s: MutHashSet[t, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Eq[t], Hash[t], Foldable[m] =
-        Foldable.forEach(x -> add(x, s), m)
+    pub def addAll(xs: c, s: MutHashSet[t, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Eq[t], Hash[t], ForEach[c] where ForEach.Elm[c] ~ t =
+        foreach (x <- xs) {
+            add(x, s)
+        }
 
     ///
     /// Removes the element `x` from the mutable set `s`.
     ///
-    pub def remove(x: t, s: MutHashSet[t, r]): Unit \ Read[r] + Write[r] with Eq[t], Hash[t] =
+    pub def remove(x: t, s: MutHashSet[t, r]): Unit \ { Read[r], Write[r] } with Eq[t], Hash[t] =
         MutHashMap.remove(x, s->inner)
 
     ///
-    /// Removes all elements in the collection `m` from the mutable set `s`.
+    /// Removes all elements in the collection `xs` from the mutable set `s`.
     ///
-    pub def removeAll(m: m[t], s: MutHashSet[t, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Eq[t], Hash[t], Foldable[m] =
-        Foldable.forEach(x -> remove(x, s), m)
+    pub def removeAll(xs: c, s: MutHashSet[t, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Eq[t], Hash[t], ForEach[c] where ForEach.Elm[c] ~ t =
+        foreach (x <- xs) {
+            remove(x, s)
+        }
 
     ///
-    /// Removes all elements from the mutable set `s` that are not in collection `m`.
+    /// Removes all elements from the mutable set `s` that are not in the collection `xs`.
     ///
-    pub def retainAll(m: m[t], s: MutHashSet[t, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Eq[t], Hash[t], Foldable[m] =
-        MutHashMap.refineWithKey((k, _) -> Foldable.memberOf(k, m), s->inner)
+    pub def retainAll(xs: c, s: MutHashSet[t, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Eq[t], Hash[t], ForEach[c] where ForEach.Elm[c] ~ t = region rc {
+        let s2 = empty(rc);
+        addAll(xs, s2);
+        MutHashMap.refineWithKey((k, _) -> memberOf(k, s2), s->inner)
+    }
 
     ///
     /// Removes all elements from the mutable set `s`.
     ///
-    pub def clear(s: MutHashSet[t, r]): Unit \ Read[r] + Write[r] =
+    pub def clear(s: MutHashSet[t, r]): Unit \ { Read[r], Write[r] } =
         MutHashMap.clear(s->inner)
 
     ///
@@ -164,7 +171,7 @@ pub mod MutHashSet {
     ///
     /// The function `f` must be pure.
     ///
-    pub def refine(f: t -> Bool, s: MutHashSet[t, r]): Unit \ Read[r] + Write[r] with Eq[t], Hash[t] =
+    pub def refine(f: t -> Bool, s: MutHashSet[t, r]): Unit \ { Read[r], Write[r] } with Eq[t], Hash[t] =
         MutHashMap.refineWithKey((k, _) -> f(k), s->inner)
 
     ///
@@ -172,7 +179,7 @@ pub mod MutHashSet {
     ///
     /// The mutable set `s` is unchanged if the element `src` is not in it.
     ///
-    pub def replace(src: {src = t}, dst: {dst = t}, s: MutHashSet[t, r]): Unit \ Read[r] + Write[r] with Eq[t], Hash[t] =
+    pub def replace(src: {src = t}, dst: {dst = t}, s: MutHashSet[t, r]): Unit \ { Read[r], Write[r] } with Eq[t], Hash[t] =
         if (memberOf(src#src, s)) {
             remove(src#src, s);
             add(dst#dst, s)

@@ -21,19 +21,19 @@ pub mod MutSet {
     instance Iterable[MutSet[a, r1]] {
         type Elm = a
         type Aef = Read[r1]
-        pub def iterator(rc: Region[r2], s: MutSet[a, r1]): Iterator[a, Read[r1] + Read[r2] + Write[r2], r2] \ (Read[r1] + Write[r2]) = MutSet.iterator(rc, s)
+        pub def iterator(rc: Region[r2], s: MutSet[a, r1]): Iterator[a, { Read[r1], Read[r2], Write[r2] }, r2] \ { Read[r1], Write[r2] } = MutSet.iterator(rc, s)
     }
 
     instance ForEach[MutSet[a, r]] {
         type Elm = a
         type Aef = Read[r]
-        pub def forEach(f: a -> Unit \ ef, s: MutSet[a, r]): Unit \ ef + Read[r] = MutSet.forEach(f, s)
+        pub def forEach(f: a -> Unit \ ef, s: MutSet[a, r]): Unit \ { ef, Read[r] } = MutSet.forEach(f, s)
     }
 
     instance Formattable[MutSet[t, r]] with Formattable[t] {
-        type Aef = Formattable.Aef[t] + Read[r]
+        type Aef = { Formattable.Aef[t], Read[r] }
 
-        pub def format(x: MutSet[t, r]): RichString \ (Formattable.Aef[t] + Read[r]) =
+        pub def format(x: MutSet[t, r]): RichString \ { Formattable.Aef[t], Read[r] } =
             use RichString.{fromString, joinWith};
             fromString("MutSet#{") + joinWith(Formattable.format, fromString(", "), MutSet.toList(x)) + fromString("}")
     }
@@ -59,14 +59,16 @@ pub mod MutSet {
     ///
     /// Adds the element `x` to the mutable set `s`.
     ///
-    pub def add(x: a, s: MutSet[a, r]): Unit \ Read[r] + Write[r] with Order[a] =
+    pub def add(x: a, s: MutSet[a, r]): Unit \ { Read[r], Write[r] } with Order[a] =
         s->inner = Set.insert(x, s->inner)
 
     ///
-    /// Adds all elements in the collection `m` to the mutable set `s`.
+    /// Adds all elements in the collection `xs` to the mutable set `s`.
     ///
-    pub def addAll(m: m[a], s: MutSet[a, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Order[a], Foldable[m] =
-        Foldable.forEach(x -> add(x, s), m)
+    pub def addAll(xs: c, s: MutSet[a, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Order[a], ForEach[c] where ForEach.Elm[c] ~ a =
+        foreach (x <- xs) {
+            add(x, s)
+        }
 
     ///
     /// Removes all elements from the mutable set `s`.
@@ -77,29 +79,32 @@ pub mod MutSet {
     ///
     /// Removes the element `x` from the mutable set `s`.
     ///
-    pub def remove(x: a, s: MutSet[a, r]): Unit \ Read[r] + Write[r] with Order[a] =
+    pub def remove(x: a, s: MutSet[a, r]): Unit \ { Read[r], Write[r] } with Order[a] =
         s->inner = Set.remove(x, s->inner)
 
     ///
-    /// Removes all elements in the collection `m` from the mutable set `s`.
+    /// Removes all elements in the collection `xs` from the mutable set `s`.
     ///
-    pub def removeAll(m: m[a], s: MutSet[a, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Order[a], Foldable[m] =
-        let s2 = Foldable.toSet(m);
-        s->inner = Set.difference(s->inner, s2)
+    pub def removeAll(xs: c, s: MutSet[a, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Order[a], ForEach[c] where ForEach.Elm[c] ~ a =
+        foreach (x <- xs) {
+            remove(x, s)
+        }
 
     ///
-    /// Removes all elements from the mutable set `s` that are not in collection `m`.
+    /// Removes all elements from the mutable set `s` that are not in the collection `xs`.
     ///
-    pub def retainAll(m: m[a], s: MutSet[a, r]): Unit \ (Read[r] + Write[r] + Foldable.Aef[m]) with Order[a], Foldable[m] =
-        let s2 = Foldable.toSet(m);
-        s->inner = Set.intersection(s2, s->inner)
+    pub def retainAll(xs: c, s: MutSet[a, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with Order[a], ForEach[c] where ForEach.Elm[c] ~ a = region rc {
+        let s2 = empty(rc);
+        addAll(xs, s2);
+        s->inner = Set.intersection(s2->inner, s->inner)
+    }
 
     ///
     /// Removes all elements from the mutable set `s` that do not satisfy the predicate function `f`.
     ///
     /// The function `f` must be pure.
     ///
-    pub def refine(f: a -> Bool, s: MutSet[a, r]): Unit \ Read[r] + Write[r] with Order[a] =
+    pub def refine(f: a -> Bool, s: MutSet[a, r]): Unit \ { Read[r], Write[r] } with Order[a] =
         s->inner = Set.filter(f, s->inner)
 
     ///
@@ -107,7 +112,7 @@ pub mod MutSet {
     ///
     /// The mutable set `s` is unchanged if the element `from` is not in it.
     ///
-    pub def replace(src: {src = a}, dst: {dst = a}, s: MutSet[a, r]): Unit \ Read[r] + Write[r] with Order[a] =
+    pub def replace(src: {src = a}, dst: {dst = a}, s: MutSet[a, r]): Unit \ { Read[r], Write[r] } with Order[a] =
         s->inner = Set.replace(src = src#src, dst = dst#dst, s->inner)
 
     ///
@@ -295,7 +300,7 @@ pub mod MutSet {
     ///
     /// Returns an iterator over `s`.
     ///
-    pub def iterator(rc: Region[r1], s: MutSet[a, r2]): Iterator[a, Read[r1] + Write[r1] + Read[r2], r1] \ { Write[r1], Read[r2] } =
+    pub def iterator(rc: Region[r1], s: MutSet[a, r2]): Iterator[a, { Read[r1], Write[r1], Read[r2] }, r1] \ { Write[r1], Read[r2] } =
         Set.iterator(rc, s->inner) |> Iterator.map(x -> x)
 
     ///

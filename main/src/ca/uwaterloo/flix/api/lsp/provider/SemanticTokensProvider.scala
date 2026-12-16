@@ -402,7 +402,7 @@ object SemanticTokensProvider {
 
       case Constant.RecordEmpty => Iterator(SemanticToken(SemanticTokenType.Type, Nil, loc))
 
-      case Constant.Static => Iterator(SemanticToken(SemanticTokenType.Type, Nil, loc))
+      case Constant.Global => Iterator(SemanticToken(SemanticTokenType.Type, Nil, loc))
     }
 
     case Expr.Lambda(fparam, exp, _, _) =>
@@ -875,6 +875,7 @@ object SemanticTokensProvider {
     case TypeConstructor.Effect(_, _) => true
     case TypeConstructor.Region(_) => true
     case TypeConstructor.RegionToStar => true
+    case TypeConstructor.Global => true
 
     // invisible
     case TypeConstructor.AnyType => false

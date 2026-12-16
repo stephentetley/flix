@@ -55,6 +55,46 @@ class TestParserSad extends AnyFunSuite with TestUtils {
     expectError[ParseError](result)
   }
 
+  test("ParseError.AnnotationArgument.01") {
+    val input =
+      """
+        |@MaxEffVars()
+        |def f(): Unit = ()
+        |""".stripMargin
+    val result = check(input, Options.TestWithLibNix)
+    expectError[ParseError](result)
+  }
+
+  test("ParseError.AnnotationArgument.02") {
+    val input =
+      """
+        |@MaxEffVars(x)
+        |def f(): Unit = ()
+        |""".stripMargin
+    val result = check(input, Options.TestWithLibNix)
+    expectError[ParseError](result)
+  }
+
+  test("ParseError.AnnotationArgument.03") {
+    val input =
+      """
+        |@MaxEffVars(-1)
+        |def f(): Unit = ()
+        |""".stripMargin
+    val result = check(input, Options.TestWithLibNix)
+    expectError[ParseError](result)
+  }
+
+  test("ParseError.AnnotationArgument.04") {
+    val input =
+      """
+        |@MaxEffVars(16
+        |def f(): Unit = ()
+        |""".stripMargin
+    val result = check(input, Options.TestWithLibNix)
+    expectError[ParseError](result)
+  }
+
   test("IllegalOperationTypeParams.01") {
     val input =
       """
@@ -814,5 +854,17 @@ class TestParserSad extends AnyFunSuite with TestUtils {
         |""".stripMargin
     val result = check(input, Options.TestWithLibNix)
     expectError[ParseError.TrailingSeparator](result)
+  }
+
+  test("ParseError.GlobalAsDeclarationName.01") {
+    // `Global` is a keyword: it is the global region and the type of that region, so it cannot name a declaration.
+    val input =
+      """
+        |enum Global {
+        |    case A
+        |}
+        |""".stripMargin
+    val result = check(input, Options.TestWithLibNix)
+    expectError[ParseError](result)
   }
 }

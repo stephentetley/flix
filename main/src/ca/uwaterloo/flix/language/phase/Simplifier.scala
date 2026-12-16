@@ -209,7 +209,7 @@ object Simplifier {
           // In source order the closure for `e1` is created before the region is evaluated, but
           // codegen pushes the region (the receiver of `Region.spawn`) before the closure (its
           // argument). We let-bind the closure so that it is created first; the region stays the
-          // second argument so codegen can still recognize the `Static` region.
+          // second argument so codegen can still recognize the `Global` region.
           // See: https://github.com/flix/flix/issues/10707
           val closureSym = Symbol.freshVarSym("spawnClosure" + Flix.Delimiter, BoundBy.Let, loc)
           val closureVar = SimplifiedAst.Expr.Var(closureSym, lambdaTyp, loc)
@@ -434,6 +434,7 @@ object Simplifier {
             SimpleType.ExtensibleExtend(pred, consTypes.map(visitType), visitType(rest))
 
           case TypeConstructor.Region(_) => SimpleType.Unit
+          case TypeConstructor.Global => SimpleType.Unit
 
           case TypeConstructor.True => SimpleType.Unit
           case TypeConstructor.False => SimpleType.Unit
@@ -597,6 +598,7 @@ object Simplifier {
             Type.Apply(Type.Cst(TypeConstructor.Extensible, loc), visitPolyType(elm), loc)
 
           case TypeConstructor.Region(_) => Type.mkUnit(loc)
+          case TypeConstructor.Global => Type.mkUnit(loc)
 
           case TypeConstructor.True => Type.mkUnit(loc)
           case TypeConstructor.False => Type.mkUnit(loc)

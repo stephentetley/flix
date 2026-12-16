@@ -25,7 +25,7 @@ pub mod StringBuilder {
 
         type Aef = Write[r1]
 
-        pub def write(buffer: Array[Char, r2], sb: StringBuilder[r1]): Result[IoError, Int32] \ Read[r2] + Write[r1] =
+        pub def write(buffer: Array[Char, r2], sb: StringBuilder[r1]): Result[IoError, Int32] \ { Write[r1], Read[r2] } =
             let len = Array.length(buffer);
             Array.forEach(c -> StringBuilder.append(c, sb), buffer);
             Ok(len)
@@ -81,34 +81,40 @@ pub mod StringBuilder {
         appendLineSeparator(sb)
 
     ///
-    /// Appends each string in the array `a` to the string builder `sb`.
+    /// Appends each string in the collection `xs` to the string builder `sb`.
     ///
-    pub def appendLines(a: Array[String, r1], sb: StringBuilder[r2]): Unit \ { Read[r1], Write[r2] } =
-        Array.forEach(x -> appendLine(x, sb), a)
+    pub def appendLines(xs: c, sb: StringBuilder[r]): Unit \ { ForEach.Aef[c], Write[r] } with ForEach[c] where ForEach.Elm[c] ~ String =
+        foreach (x <- xs) {
+            appendLine(x, sb)
+        }
 
     ///
-    /// Appends `f(x)` for each x in the foldable collection `t` to the string builder `sb`.
+    /// Appends `f(x)` for each x in the collection `xs` to the string builder `sb`.
     ///
-    pub def appendLinesWith(f: a -> String \ ef, t: t[a], sb: StringBuilder[r]): Unit \ (ef + Write[r] + Foldable.Aef[t]) with Foldable[t] =
-        Foldable.forEach(x -> appendLineWith(f, x, sb), t)
+    pub def appendLinesWith(f: a -> String \ ef, xs: c, sb: StringBuilder[r]): Unit \ { ef, ForEach.Aef[c], Write[r] } with ForEach[c] where ForEach.Elm[c] ~ a =
+        foreach (x <- xs) {
+            appendLineWith(f, x, sb)
+        }
 
     ///
-    /// Append the array of strings `a` separating each pair of string with `sep` to the StringBuilder `sb`.
+    /// Appends each string in the collection `xs` to the string builder `sb`, separating each pair of strings with `sep`.
     ///
-    pub def intercalate(sep: String, a: Array[String, r1], sb: StringBuilder[r2]): Unit \ { Read[r1], Write[r2] } =
-        let append1 = (i, s) ->
-            if (i > 0) {
-                appendString(sep, sb);
-                appendString(s, sb)
+    pub def intercalate(sep: String, xs: c, sb: StringBuilder[r]): Unit \ { ForEach.Aef[c], Write[r] } with ForEach[c] where ForEach.Elm[c] ~ String = region rc {
+        let first = Ref.fresh(rc, true);
+        foreach (s <- xs) {
+            if (Ref.get(first)) {
+                Ref.put(false, first)
             } else {
-                appendString(s, sb)
+                appendString(sep, sb)
             };
-        Array.forEachWithIndex(append1, a)
+            appendString(s, sb)
+        }
+    }
 
     ///
     /// Returns an iterator over `sb`.
     ///
-    pub def iterator(rc: Region[r1], sb: StringBuilder[r2]): Iterator[Char, Read[r1] + Write[r1] + Read[r2], r1] \ { Write[r1], Read[r2] } =
+    pub def iterator(rc: Region[r1], sb: StringBuilder[r2]): Iterator[Char, { Read[r1], Write[r1], Read[r2] }, r1] \ { Write[r1], Read[r2] } =
         let StringBuilder(msb) = sb;
         Iterator.range(rc, 0, length(sb)) |> Iterator.map(i -> unsafe IO as Read[r2] { msb.charAt(i) })
 

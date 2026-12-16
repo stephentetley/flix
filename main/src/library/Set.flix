@@ -94,12 +94,12 @@ pub mod Set {
 
     instance Collectable[Set[a]] with Order[a] {
         type Elm = a
-        pub def collect(iter: Iterator[a, ef, r]): Set[a] \ { ef, Read[r], Write[r] } = Iterator.toSet(iter)
+        pub def collect(iter: Iterator[a, ef, r]): Set[a] \ ef = Iterator.toSet(iter)
     }
 
     instance Iterable[Set[a]] {
         type Elm = a
-        pub def iterator(rc: Region[r], s: Set[a]): Iterator[a, Read[r] + Write[r], r] \ Write[r] = Set.iterator(rc, s)
+        pub def iterator(rc: Region[r], s: Set[a]): Iterator[a, { Read[r], Write[r] }, r] \ Write[r] = Set.iterator(rc, s)
     }
 
     instance ForEach[Set[a]] {
@@ -564,7 +564,7 @@ pub mod Set {
     ///
     /// Returns an iterator over `s`.
     ///
-    pub def iterator(rc: Region[r], s: Set[a]): Iterator[a, Read[r] + Write[r], r] \ Write[r] =
+    pub def iterator(rc: Region[r], s: Set[a]): Iterator[a, { Read[r], Write[r] }, r] \ Write[r] =
         let Set(t) = s;
         RedBlackTree.iterator(rc, t) |> Iterator.map(fst)
 

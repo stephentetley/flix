@@ -33,19 +33,19 @@ pub mod MutDeque {
     instance Iterable[MutDeque[a, r1]] {
         type Elm = a
         type Aef = Read[r1]
-        pub def iterator(rc: Region[r2], md: MutDeque[a, r1]): Iterator[a, Read[r1] + Read[r2] + Write[r2], r2] \ (Read[r1] + Write[r2]) = MutDeque.iterator(rc, md)
+        pub def iterator(rc: Region[r2], md: MutDeque[a, r1]): Iterator[a, { Read[r1], Read[r2], Write[r2] }, r2] \ { Read[r1], Write[r2] } = MutDeque.iterator(rc, md)
     }
 
     instance ForEach[MutDeque[a, r]] {
         type Elm = a
         type Aef = Read[r]
-        pub def forEach(f: a -> Unit \ ef, md: MutDeque[a, r]): Unit \ ef + Read[r] = MutDeque.forEach(f, md)
+        pub def forEach(f: a -> Unit \ ef, md: MutDeque[a, r]): Unit \ { ef, Read[r] } = MutDeque.forEach(f, md)
     }
 
     instance Formattable[MutDeque[a, r]] with Formattable[a] {
-        type Aef = Formattable.Aef[a] + Read[r]
+        type Aef = { Formattable.Aef[a], Read[r] }
 
-        pub def format(x: MutDeque[a, r]): RichString \ (Formattable.Aef[a] + Read[r]) =
+        pub def format(x: MutDeque[a, r]): RichString \ { Formattable.Aef[a], Read[r] } =
             use RichString.{fromString, joinWith};
             fromString("MutDeque#{") + joinWith(Formattable.format, fromString(", "), MutDeque.toList(x)) + fromString("}")
     }
@@ -179,7 +179,7 @@ pub mod MutDeque {
     ///
     /// Returns `Some(x)` where `x` is the element at the front. Returns `None` if `d` is empty.
     ///
-    pub def popFront(d: MutDeque[a, r]): Option[a] \ Read[r] + Write[r] =
+    pub def popFront(d: MutDeque[a, r]): Option[a] \ { Read[r], Write[r] } =
         if (isEmpty(d)) {
             None
         } else {
@@ -193,7 +193,7 @@ pub mod MutDeque {
     ///
     /// Returns `Some(x)` where `x` is the element at the back. Returns `None` if `d` is empty.
     ///
-    pub def popBack(d: MutDeque[a, r]): Option[a] \ Read[r] + Write[r] =
+    pub def popBack(d: MutDeque[a, r]): Option[a] \ { Read[r], Write[r] } =
         if (isEmpty(d)) {
             None
         } else {
@@ -208,7 +208,7 @@ pub mod MutDeque {
     ///
     /// Pushes `x` to the front of `d`.
     ///
-    pub def pushFront(x: a, d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    pub def pushFront(x: a, d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         // Update index such that it points to an empty index. This will never overlap with the back index.
         let f1 = (d->front - 1) `Int32.modulo` capacity(d);
         // Store `x` in the array.
@@ -221,13 +221,58 @@ pub mod MutDeque {
     ///
     /// Pushes `x` to the back of `d`.
     ///
-    pub def pushBack(x: a, d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    pub def pushBack(x: a, d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         // Store `x` in the array.
         Array.put(x, d->back, d->values);
         // Update back index reference to point to next empty index.
         d->back = (d->back + 1) `Int32.modulo` capacity(d);
         // Optionally expand `d`.
         expand(d)
+
+    ///
+    /// Pushes the elements in `xs` to the front of `d`.
+    ///
+    /// The elements keep their order: the first element of `xs` becomes the front of `d`.
+    ///
+    pub def pushFrontAll(xs: c, d: MutDeque[a, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with ForEach[c] where ForEach.Elm[c] ~ a =
+        let n = size(d);
+        // Push the elements one at a time, which leaves them at the front in reverse order.
+        foreach (x <- xs) {
+            pushFront(x, d)
+        };
+        // Reverse the elements that were pushed.
+        reverseFront(size(d) - n, d)
+
+    ///
+    /// Reverses the first `n` elements of `d` in place.
+    ///
+    def reverseFront(n: Int32, d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
+        let arr = d->values;
+        let c = Array.length(arr);
+        let f = d->front;
+        def loop(i, j) = {
+            if (i < j) {
+                let i1 = (f + i) `Int32.modulo` c;
+                let j1 = (f + j) `Int32.modulo` c;
+                let x = Array.get(i1, arr);
+                Array.put(Array.get(j1, arr), i1, arr);
+                Array.put(x, j1, arr);
+                loop(i + 1, j - 1)
+            } else {
+                ()
+            }
+        };
+        loop(0, n - 1)
+
+    ///
+    /// Pushes the elements in `xs` to the back of `d`.
+    ///
+    /// The elements keep their order: the last element of `xs` becomes the back of `d`.
+    ///
+    pub def pushBackAll(xs: c, d: MutDeque[a, r]): Unit \ { ForEach.Aef[c], Read[r], Write[r] } with ForEach[c] where ForEach.Elm[c] ~ a =
+        foreach (x <- xs) {
+            pushBack(x, d)
+        }
 
     ///
     /// Optionally returns the front element. Does *not* remove it.
@@ -255,7 +300,7 @@ pub mod MutDeque {
     ///
     /// Doubles the capacity of `d` if the load factor is greater than or equal to `maxLoadFactor`.
     ///
-    def expand(d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    def expand(d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         if (shouldExpand(d)) { grow(d) }
 
     ///
@@ -267,7 +312,7 @@ pub mod MutDeque {
     ///
     /// Doubles the capacity of `d`.
     ///
-    def grow(d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    def grow(d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         let c = capacity(d);
         // Allocate empty array `arr` with double the capacity of `a`.
         let arr = Array.empty(d->r, Int32.leftShift(c, 1));
@@ -281,7 +326,7 @@ pub mod MutDeque {
     ///
     /// Compresses MutDeque `d` if the load factor is less than or equal to `minLoadFactor`.
     ///
-    def compress(d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    def compress(d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         if (shouldCompress(d)) { shrink(d) }
 
     ///
@@ -293,7 +338,7 @@ pub mod MutDeque {
     ///
     /// Shrinks MutDeque `d` to half its size but never below `minCapacity`.
     ///
-    def shrink(d: MutDeque[a, r]): Unit \ Read[r] + Write[r] =
+    def shrink(d: MutDeque[a, r]): Unit \ { Read[r], Write[r] } =
         let mc = minCapacity();
         let c = capacity(d);
         if (c > mc) {
@@ -422,7 +467,7 @@ pub mod MutDeque {
     ///
     /// Modifying `d` while using an iterator has undefined behavior and is dangerous.
     ///
-    pub def iterator(rc: Region[r1], d: MutDeque[a, r2]): Iterator[a, Read[r1] + Write[r1] + Read[r2], r1] \ { Write[r1], Read[r2] } =
+    pub def iterator(rc: Region[r1], d: MutDeque[a, r2]): Iterator[a, { Read[r1], Write[r1], Read[r2] }, r1] \ { Write[r1], Read[r2] } =
         let i = Ref.fresh(rc, d->front);
         let next = () -> {
             let j = Ref.get(i);
@@ -439,17 +484,19 @@ pub mod MutDeque {
     ///
     /// Apply the effectful function `f` to all the elements in the MutDeque `d`.
     ///
+    /// Elements that `f` pushes to `d` are not visited.
+    ///
     pub def forEach(f: a -> Unit \ ef, d: MutDeque[a, r]): Unit \ { ef, Read[r] } =
-        let c = capacity(d);
+        // Read the array and the indices once: a push by `f` moves the indices and may replace the array.
+        let arr = d->values;
+        let c = Array.length(arr);
+        let b = d->back;
 
         def loop(i) = {
-            if (i == d->back) {
+            if (i == b) {
                 ()
             } else {
-                match Array.nth(i, d->values) {
-                    case Some(x) => f(x)
-                    case None    => bug!("An error occurred in MutDeque.forEach!")
-                };
+                f(Array.get(i, arr));
                 loop((i + 1) `Int32.modulo` c)
             }
         };
@@ -458,6 +505,8 @@ pub mod MutDeque {
     ///
     /// Apply the effectful function `f` to all the elements in the MutDeque `d`
     /// along with that element's index.
+    ///
+    /// Elements that `f` pushes to `d` are not visited.
     ///
     pub def forEachWithIndex(f: (Int32, a) -> Unit \ ef, d: MutDeque[a, r]): Unit \ { ef, Read[r] } = region rc {
         let ix = Ref.fresh(rc, 0);
